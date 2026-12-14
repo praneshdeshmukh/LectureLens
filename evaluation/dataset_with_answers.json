@@ -1,0 +1,172 @@
+[
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "How does the missing movie dialogue illustrate text generation?",
+    "relevant_chunks": [
+      0
+    ],
+    "reference_answer": "The model fills in the missing reply one word at a time. Each prediction becomes part of the growing script used to predict the following word."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "What does an LLM output for the possible next words?",
+    "relevant_chunks": [
+      0,
+      1,
+      7,
+      8
+    ],
+    "reference_answer": "For the supplied text, the model assigns a probability to each possible next word."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "Why can the same prompt produce different replies from a deterministic model?",
+    "relevant_chunks": [
+      1
+    ],
+    "reference_answer": "The model can produce the same probabilities while the program randomly samples different words. Each choice changes the context for later predictions."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "How long would it take a person reading nonstop to cover the GPT-3 training text?",
+    "relevant_chunks": [
+      1,
+      2
+    ],
+    "reference_answer": "Reading continuously, a person would need more than 2,600 years to read the text used to train GPT-3."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "What do the adjustable dials in the training analogy represent?",
+    "relevant_chunks": [
+      2
+    ],
+    "reference_answer": "The dials represent numerical weights or parameters. Adjusting them changes the probabilities assigned to possible next words."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "How do initially random weights become useful for prediction?",
+    "relevant_chunks": [
+      2,
+      3
+    ],
+    "reference_answer": "Training starts with random weights. Across many examples, prediction errors guide repeated weight adjustments through backpropagation."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "In the training example, which word is hidden and how is the prediction checked?",
+    "relevant_chunks": [
+      3
+    ],
+    "reference_answer": "The last word is withheld. The model receives the preceding text and its prediction is compared with the actual last word."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "How does backpropagation change the likelihood of the correct word?",
+    "relevant_chunks": [
+      3
+    ],
+    "reference_answer": "Backpropagation guides parameter changes that increase the probability of the true last word and decrease the probabilities of alternatives."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "What evidence suggests that the model can generalize beyond its training examples?",
+    "relevant_chunks": [
+      3
+    ],
+    "reference_answer": "After training on many examples, the model also makes more reasonable predictions on previously unseen text."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "What makes training computationally expensive, and how does the lecturer illustrate the scale at a billion operations per second?",
+    "relevant_chunks": [
+      3,
+      4
+    ],
+    "reference_answer": "Training involves enormous amounts of data and many parameters. At a billion arithmetic operations per second, the lecturer estimates that training the largest models would take well over 100 million years."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "Why does a chatbot need further training after pre-training, and how do human corrections help?",
+    "relevant_chunks": [
+      4,
+      5
+    ],
+    "reference_answer": "Completing arbitrary text during pre-training does not ensure helpful replies. In reinforcement learning with human feedback, workers flag problematic responses and their feedback guides parameter changes toward preferred answers."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "Why are GPUs useful during pre-training?",
+    "relevant_chunks": [
+      5
+    ],
+    "reference_answer": "GPUs perform many operations in parallel, making the large computational workload of pre-training feasible."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "What changed in 2017 about how language models process input text?",
+    "relevant_chunks": [
+      5
+    ],
+    "reference_answer": "Google researchers introduced the transformer, which can process words in an input passage in parallel. Earlier models typically processed them sequentially."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "How does a transformer initially represent each word?",
+    "relevant_chunks": [
+      5,
+      6
+    ],
+    "reference_answer": "Each word is associated with a vector, a list of numerical values that can encode information about its meaning."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "Why does the training process require language to be represented numerically?",
+    "relevant_chunks": [
+      6
+    ],
+    "reference_answer": "Training operates on continuous numerical values, so words need numerical representations."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "How can nearby words tell the model that bank refers to the side of a river?",
+    "relevant_chunks": [
+      6
+    ],
+    "reference_answer": "Attention lets surrounding words influence the vector for bank, refining its meaning to indicate a riverbank when the context supports that interpretation."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "What different roles do attention and feed-forward networks play in a transformer?",
+    "relevant_chunks": [
+      6,
+      7
+    ],
+    "reference_answer": "Attention lets word representations exchange contextual information. Feed-forward networks provide additional capacity to store language patterns learned during training."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "Which vector is used for the final prediction, and what information has influenced it?",
+    "relevant_chunks": [
+      7
+    ],
+    "reference_answer": "The final prediction uses the last vector in the sequence. Its representation reflects the input context and patterns learned during training."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "Why is it difficult to explain a specific prediction even when researchers designed the architecture?",
+    "relevant_chunks": [
+      8
+    ],
+    "reference_answer": "Researchers design the architecture, but individual predictions emerge from interactions among many learned parameters. This makes their precise causes hard to trace."
+  },
+  {
+    "video_id": "LPZh9BOjkQs",
+    "question": "What two follow-up resources does the speaker suggest, and where was the talk given?",
+    "relevant_chunks": [
+      8,
+      9
+    ],
+    "reference_answer": "The lecturer suggests a deep learning video series that visualizes attention and transformers, and a talk on the second channel given for TNG in Munich."
+  }
+]

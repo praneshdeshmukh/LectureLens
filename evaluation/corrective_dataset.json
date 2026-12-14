@@ -1,0 +1,50 @@
+[
+    {
+        "question": "What is self-attention?",
+        "answerable": true
+    },
+    {
+        "question": "What is masking?",
+        "answerable": true
+    },
+    {
+        "question": "What is multi-head attention?",
+        "answerable": true
+    },
+    {
+        "question": "What are query vectors?",
+        "answerable": true
+    },
+    {
+        "question": "What is the purpose of value vectors?",
+        "answerable": true
+    },
+    {
+        "question": "Why do we hide future words during training?",
+        "answerable": true
+    },
+    {
+        "question": "How does a model decide which words are important?",
+        "answerable": true
+    },
+    {
+        "question": "Why does the same word have different meanings in different sentences?",
+        "answerable": true
+    },
+    {
+        "question": "What is binary search?",
+        "answerable": false
+    },
+    {
+        "question": "How does K-means clustering work?",
+        "answerable": false
+    },
+    {
+        "question": "Explain the working of Dijkstra's algorithm.",
+        "answerable": false
+    },
+    {
+        "question": "What is database normalization?",
+        "answerable": false
+    }
+]

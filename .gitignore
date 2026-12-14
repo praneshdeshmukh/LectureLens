@@ -1,0 +1,54 @@
+venv/
+__pycache__/
+.env
+data/
+.ipynb_checkpoints/
+
+# Python virtual environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables and API keys
+.env
+.env.*
+!.env.example
+
+# Generated lecture data
+data/
+*.faiss
+*.npy
+
+# Model weights
+*.safetensors
+*.pth
+*.pt
+
+# Video files
+*.mp4
+*.mkv
+*.webm
+!frontend-ts/public/sample.mp4
+
+# Evaluation checkpoints
+evaluation/runs/
+evaluation/generation_results.json
+evaluation/corrective_results.json
+
+# React
+node_modules/
+dist/
+.vite/
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
