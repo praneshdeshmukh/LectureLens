@@ -1,0 +1,33 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+  pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    command: ["pull", "qwen2.5:3b"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:7860:7860"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      pull:
+        condition: service_completed_successfully
+    volumes:
+      - ./data:/app/data
+      - hf-cache:/cache/huggingface
+volumes:
+  models:
+  hf-cache:

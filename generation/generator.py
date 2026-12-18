@@ -1,8 +1,5 @@
 import ollama
 
-
-import ollama
-
 def generate_answer(prompt):
 
     # Pass the prompt to Ollama
@@ -22,6 +19,7 @@ def generate_answer(prompt):
                 "content": prompt
             }
         ],
+        keep_alive="15m",
         options={
             "temperature": 0,
             "num_predict": 512,

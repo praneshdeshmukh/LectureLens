@@ -55,6 +55,15 @@ def rule_based_router(query):
     if any(word in query for word in timestamp_keywords):
         return "timestamp"
 
+    # Short definition requests only. Leave ambiguous intents to Ollama.
+    if (re.fullmatch(r"(?:what is|what are|define) [\w -]{1,80}\??", query)
+            and not re.search(
+                r"\b(and|or|between|differences?|differs?|compared|comparison|"
+                r"similarities|time|minute|second|when|where|part|point|section|"
+                r"video|lecture|gist|main|takeaways?|recap|outline|covered|"
+                r"explained|discussed|shown|times?|versus)\b|\d", query)):
+        return "conceptual"
+
     # Return None if no rule matches
     return None
 

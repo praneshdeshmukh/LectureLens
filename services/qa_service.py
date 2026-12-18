@@ -1,3 +1,6 @@
+from time import perf_counter
+from uuid import uuid4
+
 from indexing.vector_store import load_index, index_exists
 
 from retrieval.sparse_retriever import create_bm25_index
@@ -55,6 +58,24 @@ def format_sources(valid_citations, results):
 
 def ask_question(video_id, query):
 
+    started = perf_counter()
+    request_id = uuid4().hex[:8]
+
+    def timed(fn, *args, **kwargs):
+        before = perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            elapsed = perf_counter() - before
+            print(f"QA {request_id} {fn.__name__} {elapsed:.3f}s", flush=True)
+
+    try:
+        return _ask_question(video_id, query, timed)
+    finally:
+        print(f"QA {request_id} total {perf_counter() - started:.3f}s", flush=True)
+
+
+def _ask_question(video_id, query, timed):
     query = query.strip()
 
     if not query:
@@ -67,12 +88,12 @@ def ask_question(video_id, query):
         )
 
     # Load existing index
-    index, formatted_chunks = load_index(video_id)
+    index, formatted_chunks = timed(load_index, video_id)
 
-    bm25 = create_bm25_index(formatted_chunks)
+    bm25 = timed(create_bm25_index, formatted_chunks)
 
     # Identify question category
-    category = route_query(query)
+    category = timed(route_query, query)
 
     subqueries = None
 
@@ -96,7 +117,7 @@ def ask_question(video_id, query):
     # Time-range retrieval
     if category == "time_range":
 
-        results = time_range_search(
+        results = timed(time_range_search,
             query,
             formatted_chunks
         )
@@ -104,9 +125,9 @@ def ask_question(video_id, query):
     # Comparison retrieval
     elif category == "comparison":
 
-        subqueries = decompose_comparison_query(query)
+        subqueries = timed(decompose_comparison_query, query)
 
-        results = comparison_search(
+        results = timed(comparison_search,
             query,
             index,
             bm25,
@@ -118,7 +139,7 @@ def ask_question(video_id, query):
     # Conceptual and timestamp retrieval
     else:
 
-        candidates = hybrid_search(
+        candidates = timed(hybrid_search,
             query,
             index,
             bm25,
@@ -127,7 +148,7 @@ def ask_question(video_id, query):
             top_k=10
         )
 
-        results = rerank_chunks(
+        results = timed(rerank_chunks,
             query,
             candidates,
             top_k=3
@@ -136,7 +157,7 @@ def ask_question(video_id, query):
     # Apply corrective retrieval
     if category in ["conceptual", "comparison"]:
 
-        results = corrective_retrieval(
+        results = timed(corrective_retrieval,
             query,
             results,
             index,
@@ -163,7 +184,7 @@ def ask_question(video_id, query):
         }
 
     # Build context
-    context = build_context(results)
+    context = timed(build_context, results)
 
     # Select generation prompt
     if category == "comparison":
@@ -172,10 +193,10 @@ def ask_question(video_id, query):
         prompt = build_prompt(query, context)
 
     # Generate answer
-    answer = generate_answer(prompt)
+    answer = timed(generate_answer, prompt)
 
     # Validate citations
-    valid, invalid = validate_citations(answer, results)
+    valid, invalid = timed(validate_citations, answer, results)
 
     refused = answer.strip().lower().startswith(
         "i could not find enough information"
@@ -184,9 +205,9 @@ def ask_question(video_id, query):
     # Retry once
     if refused or not valid or invalid:
 
-        answer = regenerate_answer(prompt)
+        answer = timed(regenerate_answer, prompt)
 
-        valid, invalid = validate_citations(answer, results)
+        valid, invalid = timed(validate_citations, answer, results)
 
         refused = answer.strip().lower().startswith(
             "i could not find enough information"
@@ -206,4 +227,3 @@ def ask_question(video_id, query):
         "answer": answer,
         "sources": sources
     }
-
