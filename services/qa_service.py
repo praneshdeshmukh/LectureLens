@@ -1,3 +1,5 @@
+from ingestion.language_processor import english_query, translate
+from generation.citations import normalize_citations
 from time import perf_counter
 from uuid import uuid4
 
@@ -56,7 +58,7 @@ def format_sources(valid_citations, results):
 
     return sources
 
-def ask_question(video_id, query):
+def ask_question(video_id, query, language="en"):
 
     started = perf_counter()
     request_id = uuid4().hex[:8]
@@ -70,7 +72,17 @@ def ask_question(video_id, query):
             print(f"QA {request_id} {fn.__name__} {elapsed:.3f}s", flush=True)
 
     try:
-        return _ask_question(video_id, query, timed)
+        if not index_exists(video_id):
+            raise FileNotFoundError("Load this lecture first.")
+        english = timed(english_query, query, language)
+        result = _ask_question(video_id, english, timed)
+        result["question"] = query.strip()
+        if language != "en":
+            result["answer"] = timed(translate, result["answer"], language)
+        if result["sources"]:
+            from services.visual_service import attach_frames
+            timed(attach_frames, video_id, english, result["sources"])
+        return result
     finally:
         print(f"QA {request_id} total {perf_counter() - started:.3f}s", flush=True)
 
@@ -193,7 +205,7 @@ def _ask_question(video_id, query, timed):
         prompt = build_prompt(query, context)
 
     # Generate answer
-    answer = timed(generate_answer, prompt)
+    answer = normalize_citations(timed(generate_answer, prompt))
 
     # Validate citations
     valid, invalid = timed(validate_citations, answer, results)
@@ -205,7 +217,7 @@ def _ask_question(video_id, query, timed):
     # Retry once
     if refused or not valid or invalid:
 
-        answer = timed(regenerate_answer, prompt)
+        answer = normalize_citations(timed(regenerate_answer, prompt))
 
         valid, invalid = timed(validate_citations, answer, results)
 

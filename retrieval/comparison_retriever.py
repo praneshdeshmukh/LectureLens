@@ -1,5 +1,5 @@
 import json
-import ollama
+from utils import llm_provider
 
 from retrieval.hybrid_retriever import hybrid_search
 from retrieval.reranker import rerank_chunks
@@ -35,7 +35,7 @@ def decompose_comparison_query(query):
     Return only valid JSON.
     """
 
-    response = ollama.chat(
+    response = llm_provider.chat(
         model="qwen2.5:3b",
         messages=[
             {

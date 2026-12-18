@@ -52,3 +52,9 @@ def replace_citations(answer, citation_links):
         # Replace original citation in answer
         answer = answer.replace(original, replacement)
     return answer
+
+def normalize_citations(text):
+    # Accept grouped references, then validate each number independently.
+    return re.sub(r"\[Sources?\s+\d+(?:\s*,\s*(?:Source\s+)?\d+)*\]",
+                  lambda match: " ".join("[Source " + n + "]" for n in re.findall(r"\d+", match[0])),
+                  text, flags=re.I)

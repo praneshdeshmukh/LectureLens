@@ -1,3 +1,6 @@
+from threading import Lock
+from ingestion.language_processor import translate, HINDI
+
 import re
 
 from utils.url_parser import extract_video_id
@@ -13,7 +16,13 @@ from indexing.vector_store import (
 )
 
 
+_ingest_lock = Lock()
+
 def ingest_video(url):
+    with _ingest_lock:
+        return _ingest(url)
+
+def _ingest(url):
 
     # Extract video ID
     video_id = extract_video_id(url)
@@ -50,6 +59,12 @@ def ingest_video(url):
 
     # Format chunks
     formatted_chunks = format_chunks(chunks)
+
+    for chunk in formatted_chunks:
+        chunk["source_language"] = snippets[0].get("source_language", "en")
+        if snippets[0].get("language") == "hi" or HINDI.search(chunk["text"]):
+            chunk["original_text"] = chunk["text"]
+            chunk["text"] = translate(chunk["text"], "en")
 
     # Generate embeddings
     embeddings = generate_embeddings(formatted_chunks)

@@ -1,5 +1,5 @@
 import json
-import ollama
+from utils import llm_provider
 from generation.context_builder import build_context
 
 def build_evaluation_prompt(query, context):
@@ -43,7 +43,7 @@ def check_evidence(query, results):
 
     prompt = build_evaluation_prompt(query, context)
 
-    response = ollama.chat(
+    response = llm_provider.chat(
         model="qwen2.5:3b",
         messages=[
             {

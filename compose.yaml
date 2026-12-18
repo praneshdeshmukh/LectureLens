@@ -12,22 +12,25 @@ services:
     image: ollama/ollama:latest
     environment:
       OLLAMA_HOST: http://ollama:11434
-    command: ["pull", "qwen2.5:3b"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["ollama show qwen2.5:3b >/dev/null 2>&1 || ollama pull qwen2.5:3b"]
     depends_on:
       ollama:
         condition: service_healthy
   app:
     build: .
+    command: ["python", "-u", "-m", "deploy.preload"]
     ports:
-      - "127.0.0.1:7860:7860"
+      - "127.0.0.1:${LECTURELENS_PORT:-7860}:7860"
     environment:
       OLLAMA_HOST: http://ollama:11434
     depends_on:
       pull:
         condition: service_completed_successfully
     volumes:
-      - ./data:/app/data
+      - lecture-data:/app/data
       - hf-cache:/cache/huggingface
 volumes:
+  lecture-data:
   models:
   hf-cache:

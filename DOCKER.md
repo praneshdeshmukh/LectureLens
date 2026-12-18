@@ -1,28 +1,19 @@
-# LectureLens local Docker setup
+# Docker and verification
 
-Run commands from the project root. Docker Desktop uses Linux containers.
-The default local override uses an NVIDIA GPU and checks the existing Qwen model.
-On a new machine with GPU support, initially run these commands.
+Use Docker Compose v2 or newer with Linux containers. Run commands from the extracted project root. Choose a single mode. These terminal commands default to http://127.0.0.1:7860 and use the folder's Compose project name. On Windows, use the launchers instead for the separate port 7861 instance.
 
-    docker compose up -d ollama
-    docker compose exec ollama ollama pull qwen2.5:3b
-    docker compose up -d --build
+| Mode | Command |
+|---|---|
+| Local CPU | `docker compose -f compose.yaml up --build -d` |
+| Local Ollama with NVIDIA support | `docker compose -f compose.yaml -f compose.gpu.yaml up --build -d` |
+| Gemini | `docker compose -f compose.cloud.yaml up --build -d` |
 
-For subsequent sessions run `docker compose up -d`. Stop with `docker compose stop`.
-Keep the named volumes for Ollama and Hugging Face. Rebuild after changing the
-frontend or files outside the read-only bind mounts. Restart app after changing
-mounted Python modules. The override preloads Qwen before API startup.
-Use `docker compose logs --tail 60 app ollama pull` for troubleshooting.
+Gemini reads a plain text key from ~/.lecturelens/gemini.key outside the repository. Local mode checks the persistent Ollama volume before pulling Qwen. The app uses one Uvicorn worker for in-process job tracking. Use the same Compose flags with `logs --tail 50 app` or `stop` in place of `up --build -d`. For Windows launcher logs use `docker compose -p lecturelens-ready -f compose.yaml logs --tail 50 app`.
 
-Open http://localhost:7860 and check http://localhost:7860/api/health.
-Load https://www.youtube.com/watch?v=J7DzL2_Na80 before the first benchmark.
-Run `python evaluation/measure_warm.py` for three questions. Startup is excluded.
-The benchmark displays recent logs, which may also contain earlier requests.
+## Verification
 
-The one-worker app checkpoints summaries in data/<video_id>/summary_cache_v1.json.
-New inputs or changed summarizer code invalidate the cache. Weights alone do not.
-Visual search requires precomputed frames and indexes. Keep trusted data locally.
-This setup binds to loopback and lacks public authentication and rate limits.
-
-For a CPU-only installation use `docker compose -f compose.yaml up --build`.
-This skips the GPU override and preloader and runs the base model pull service.
+- The app serves the UI at / and API documentation at /api/docs. GET /api/health checks HTTP readiness only.
+- Try the README flow with a previously unseen captioned URL. Check an answer against playback. Verify language selection, timestamp jumps, a repeated summary and an out-of-scope refusal.
+- Upload a matching video. Verify a visual result, then try a corrupt MP4 and confirm previous frames remain usable. Restart and reload the same URL to check persistence.
+- From a Python 3.12 environment with FastAPI, httpx, NumPy, Pillow and FFmpeg with ffprobe on PATH, run `python -m unittest discover -s tests`. These offline workflow tests substitute deterministic captions, model responses, embeddings, BM25 and vector search. They exercise the API and real video decoding. They do not measure model accuracy.
+- The Docker image uses deploy/requirements.txt plus CPU Torch. The root requirements file records the earlier development environment. Evaluation scripts may require extra local dependencies or a running Ollama server.

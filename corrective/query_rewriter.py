@@ -1,5 +1,5 @@
 import json
-import ollama
+from utils import llm_provider
 
 
 def build_rewrite_prompt(query):
@@ -33,7 +33,7 @@ def rewrite_query(query):
     prompt = build_rewrite_prompt(query)
 
     # Invoke Ollama
-    response = ollama.chat(
+    response = llm_provider.chat(
         model="qwen2.5:3b",
         messages=[
             {

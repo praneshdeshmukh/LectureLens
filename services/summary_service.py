@@ -1,3 +1,5 @@
+from ingestion.language_processor import translate_notes
+from utils import llm_provider
 """Checkpoint sections under data/ for the single-worker LectureLens app."""
 import hashlib
 import json
@@ -12,7 +14,7 @@ from indexing.vector_store import index_exists
 _summary_lock = Lock()
 
 
-def generate_lecture_summary(video_id):
+def generate_lecture_summary(video_id, language="en"):
     if not index_exists(video_id):
         raise FileNotFoundError("Lecture not found. Please ingest it first.")
     directory = Path("data") / video_id
@@ -24,9 +26,10 @@ def generate_lecture_summary(video_id):
         groups = group_chunks(chunks)
         digest = hashlib.sha256(raw)
         for name in ("generation/summarizer.py", "generation/generator.py", __file__):
-            digest.update(Path(name).read_bytes())
+            digest.update((Path(__file__).resolve().parents[1]/name).read_bytes())
         signature = digest.hexdigest()
-        path = directory / "summary_cache_v1.json"
+        signature += llm_provider.MODEL
+        path = directory / f"summary_cache_v2_{llm_provider.PROVIDER}_{language}.json"
         state = {}
         if path.exists():
             try:
@@ -49,7 +52,7 @@ def generate_lecture_summary(video_id):
                 "section_number": number,
                 "start_time": result["start_time"],
                 "end_time": result["end_time"],
-                "summary": result["summary"],
+                "summary": translate_notes(result["summary"], language),
                 "url": f"https://www.youtube.com/watch?v={video_id}&t={seconds}s",
             })
             temp = path.with_suffix(".tmp")

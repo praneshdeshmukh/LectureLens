@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { loadLecture, askQuestion, summarize, searchFrames } from './api'
+import { loadLecture, askQuestion, summarize, searchFrames, visualStatus } from './api'
 import './style.css'
 
 import type { FormEvent } from 'react'
-import type { Lecture, Source, Section, Frame } from './api'
+import type { Lecture, Source, Section, Frame, VisualStatus } from './api'
 
 type Entry = {
   question: string
@@ -73,6 +73,16 @@ function Answer({ entry, jump }: AnswerProps) {
         .map((s) => (
           <span key={s.source_number}>{sourceButton(s)}</span>
         ))}
+      {sources.some(s => s.frame) && (
+        <div className="evidence">
+          {sources.map(s => s.frame && (
+            <button key={s.source_number} onClick={() => jump(s.frame!.timestamp)}>
+              <img src={'/api' + s.frame.image_url} alt="Frame within the cited segment" />
+              ▶ {timestamp(s.frame.timestamp)} · Source {s.source_number}
+            </button>
+          ))}
+        </div>
+      )}
       {time != null && (
         <button onClick={() => jump(time)}>▶ {timestamp(time)}</button>
       )}
@@ -95,12 +105,33 @@ function App() {
   const [frames, setFrames] = useState<Frame[] | null>(null)
   const [visual, setVisual] = useState('')
   const demo = !lecture.id
+  const [language, setLanguage] = useState('en')
+  const [file, setFile] = useState<File | null>(null)
+  const [index, setIndex] = useState<VisualStatus | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const id = lecture.id
+    if (!id || busy === 'Uploading…' || (index && index.state !== 'processing')) return
+    let active = true
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await visualStatus(id)
+        if (active) setIndex(data)
+      } catch {
+        if (active) setIndex({state:'error', available:false, progress:0,
+          message:'Could not refresh frame status. Reload this URL to check again.'})
+      }
+    }, index ? 2000 : 0)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [lecture.id, index, busy === 'Uploading…'])
 
   useEffect(() => {
     if (chat.current) chat.current.scrollTop = chat.current.scrollHeight
   }, [history])
 
   function switchLecture(next: Lecture) {
+    setIndex(null)
     setLecture(next)
     setTab('Chat')
     setSections(null)
@@ -130,7 +161,16 @@ function App() {
       ) {
         throw new Error('Enter a YouTube video link.')
       }
-      switchLecture(await loadLecture(link.href))
+      if (file && (!file.name.toLowerCase().endsWith('.mp4') || !file.size || file.size > 2 * 1024 ** 3))
+        throw new Error('Select a nonempty MP4 up to 2 GiB.')
+      const next = await loadLecture(link.href)
+      switchLecture(next)
+      if (file && next.id) {
+        setBusy('Uploading…')
+        setIndex(await visualStatus(next.id, file))
+        setFile(null)
+        if (fileInput.current) fileInput.current.value = ''
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Request failed.')
     } finally {
@@ -161,7 +201,7 @@ function App() {
             'Choose a sample question or load a YouTube lecture for live questions.',
           )
         entry = { question, answer: example[1], time: example[2] }
-      } else entry = await askQuestion(lecture.id, question)
+      } else entry = await askQuestion(lecture.id, question, language)
       setHistory((old) => [...old, entry])
       setQuery('')
     } catch (err) {
@@ -177,11 +217,11 @@ function App() {
     setError('')
     try {
       if (tab === 'Summary') {
-        const data = await summarize(lecture.id)
+        const data = await summarize(lecture.id, language)
         setSections(data.sections)
       } else {
         setFrames(null)
-        const data = await searchFrames(lecture.id, visual.trim())
+        const data = await searchFrames(lecture.id, visual.trim(), language)
         setFrames(data.results)
       }
     } catch (err) {
@@ -211,7 +251,7 @@ function App() {
           </button>
         )}
       </header>
-      <form onSubmit={load}>
+      <form className="loader" onSubmit={load}>
         <input
           aria-label="YouTube URL"
           type="url"
@@ -222,9 +262,37 @@ function App() {
           disabled={!!busy}
         />
         <button className="primary" disabled={!!busy}>
-          {busy === 'Loading…' ? busy : 'Load lecture'}
+          {busy === 'Loading…' || busy === 'Uploading…' ? busy : 'Load lecture'}
         </button>
       </form>
+      <div className="settings">
+        <label>Questions &amp; answers
+          <select disabled={!!busy} value={language} onChange={e => {
+            setLanguage(e.target.value)
+            setSections(null)
+            setFrames(null)
+          }}>
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="hinglish">Hinglish</option>
+          </select>
+        </label>
+        <label className="choose">
+          <input ref={fileInput} type="file" accept=".mp4,video/mp4"
+            disabled={!!busy} onChange={e => setFile(e.target.files?.[0] ?? null)} />
+          {file ? file.name : '+ Matching MP4 (optional)'}
+        </label>
+        {file && <button type="button" disabled={!!busy} onClick={() => {
+          setFile(null)
+          if (fileInput.current) fileInput.current.value = ''
+        }}>Remove</button>}
+      </div>
+      <p className="hint">For visual search, select an authorized, uncut copy of the same video before loading. Up to 2 GiB and 3 hours.</p>
+      {index && index.state !== 'idle' && <div className="status" role="status">
+        <span className={index.state}>{index.message}</span>
+        {index.state === 'processing' && <progress max={100} value={index.progress} />}
+        {index.state === 'error' && index.available && ' Previous frames remain available.'}
+      </div>}
       {error && <p role="alert">{error}</p>}
       <section>
         <article>
@@ -358,8 +426,9 @@ function App() {
                   <>
                     <h2>Find a frame</h2>
                     <p>
-                      Describe a diagram or a scene. Visual search requires
-                      indexed frames for this lecture.
+                      {index?.available ? 'Describe a diagram or a scene.' :
+                        index?.state === 'processing' ? 'Indexing frames. Chat is available while you wait.' :
+                        'Select the matching MP4 above and load the lecture to enable visual search.'}
                     </p>
                   </>
                 )}
@@ -382,7 +451,7 @@ function App() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (visual.trim()) runTool()
+                  if (visual.trim() && index?.available) runTool()
                 }}
               >
                 <input
@@ -393,7 +462,7 @@ function App() {
                   value={visual}
                   onChange={(e) => setVisual(e.target.value)}
                 />
-                <button className="primary" disabled={!!busy || !visual.trim()}>
+                <button className="primary" disabled={!!busy || !index?.available || !visual.trim()}>
                   {busy === 'Searching…' ? busy : 'Search'}
                 </button>
               </form>

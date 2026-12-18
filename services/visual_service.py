@@ -1,71 +1,39 @@
-from pathlib import Path
-
-from multimodal.visual_index import load_visual_index
-
-
-# Map YouTube IDs to existing local visual indexes
-VIDEO_FOLDERS = {
-    "J7DzL2_Na80": "mit_linear_algebra"
-}
+import logging
+from services.upload_service import visual_folder, status
+from ingestion.language_processor import english_query
 
 
-def search_visuals(video_id, query, top_k=3):
-
-    query = query.strip()
-
-    if not query:
-        raise ValueError("Query cannot be empty.")
-
-    # Resolve storage directory
-    folder_id = VIDEO_FOLDERS.get(video_id, video_id)
-
-    folder_path = Path("data") / folder_id
-
-    # Check visual index availability
-    if not (folder_path / "visual_index.faiss").is_file():
-        raise FileNotFoundError(
-            "Visual index is unavailable for this lecture."
-        )
-
-    # Load visual index and metadata
-    index, frames = load_visual_index(folder_id)
-
-    # Load CLIP only when visual search is requested
+def _rank(video_id, query, k=None):
+    from multimodal.visual_index import load_visual_index
     from multimodal.visual_retriever import visual_search
+    folder = visual_folder(video_id)
+    index, frames = load_visual_index(str(folder.relative_to("data")))
+    return visual_search(query, index, frames, k=k or index.ntotal)
 
-    # Perform visual retrieval
-    results = visual_search(
-        query,
-        index,
-        frames,
-        k=top_k
-    )
 
-    formatted_results = []
+def _format(video_id, frame):
+    number = int(frame["frame_id"])
+    t = float(frame["timestamp"])
+    return {"frame_id":number, "timestamp":t, "visual_score":float(frame["visual_score"]),
+            "image_url":f"/frames/{video_id}/{number}",
+            "youtube_url":f"https://www.youtube.com/watch?v={video_id}&t={int(t)}s"}
 
-    for frame in results:
 
-        timestamp = int(frame["timestamp"])
+def search_visuals(video_id,query,top_k=3,language="en"):
+    if not status(video_id)["available"]:
+        raise FileNotFoundError("Add the matching MP4 and wait for indexing.")
+    hits = _rank(video_id,english_query(query,language),top_k)
+    return {"video_id":video_id,"query":query,"results":[_format(video_id,f) for f in hits]}
 
-        frame_id = frame["frame_id"]
 
-        formatted_results.append({
-            "frame_id": frame_id,
-            "timestamp": frame["timestamp"],
-            "visual_score": round(
-                frame["visual_score"], 4
-            ),
-            "image_url": (
-                f"/frames/{video_id}/{frame_id}"
-            ),
-            "youtube_url": (
-                "https://www.youtube.com/watch?"
-                f"v={video_id}&t={timestamp}s"
-            )
-        })
-
-    return {
-        "video_id": video_id,
-        "query": query,
-        "results": formatted_results
-    }
+def attach_frames(video_id, query, sources):
+    if not status(video_id)["available"]:
+        return
+    try:
+        from multimodal.fusion import fuse_results
+        aligned = fuse_results(sources,_rank(video_id,query))
+        for source,row in zip(sources,aligned):
+            if row["visual_frame"] is not None:
+                source["frame"] = _format(video_id,row["visual_frame"])
+    except Exception:
+        logging.getLogger(__name__).exception("Frame lookup failed. Returning text citations.")

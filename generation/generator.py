@@ -1,9 +1,9 @@
-import ollama
+from utils import llm_provider
 
 def generate_answer(prompt):
 
     # Pass the prompt to Ollama
-    response = ollama.chat(
+    response = llm_provider.chat(
         model="qwen2.5:3b",
         messages=[
             {

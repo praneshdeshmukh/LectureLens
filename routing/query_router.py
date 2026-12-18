@@ -1,6 +1,6 @@
 import re
 
-import ollama
+from utils import llm_provider
 import json
 
 from routing.router_prompt import build_router_prompt
@@ -74,7 +74,7 @@ def llm_based_router(query):
     prompt = build_router_prompt(query)
 
     # Invoke Ollama with JSON output
-    response = ollama.chat(
+    response = llm_provider.chat(
         model="qwen2.5:3b",
         messages=[
             {

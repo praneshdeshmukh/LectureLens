@@ -31,3 +31,5 @@
 !deploy/
 !deploy/requirements.txt
 !deploy/server.py
+
+!deploy/preload.py

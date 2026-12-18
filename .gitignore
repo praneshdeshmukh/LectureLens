@@ -52,3 +52,4 @@ dist/
 *.tmp
 .DS_Store
 Thumbs.db
+*.key
